@@ -5,7 +5,7 @@ h1{font-size:22px}h2{font-size:17px;border-bottom:2px solid #b00020;padding-bott
 .alert{background:#fdecea;border:2px solid #b00020;border-radius:8px;padding:12px 16px;margin:10px 0;color:#6b0010}
 input[type=text],input[type=password],input[type=number]{padding:6px;width:100%;box-sizing:border-box;font-size:14px}
 button{padding:6px 12px;cursor:pointer;margin:4px 4px 4px 0}#msg,#tmsg{font-weight:bold}
-li.d{display:flex;justify-content:space-between;max-width:340px;margin:2px 0}ul#al{columns:2;list-style:none;padding:0}
+li.d{display:flex;justify-content:space-between;max-width:340px;margin:2px 0}ul#al{columns:2;list-style:none;padding:0}ul#kl{columns:2;list-style:none;padding:0}
 </style>
 <h1>🛡️ 사기 의심 사이트 경고</h1>
 <div class="card" id="welcome" style="display:none"><b>설치해 주셔서 감사합니다!</b> 사용 전에 아래 1번(Gemini API 키 발급)을 먼저 해 주세요. API 키는 <b>반드시 개인 구글 계정(Gmail 등)</b>으로 발급하세요. <b>학교(교육청) 계정으로는 사용할 수 없습니다.</b></div>
@@ -39,12 +39,18 @@ Gemini 모델명: <input type="text" id="model"> <small>기본 <code>gemini-3.5-
 같은 주소 캐시(분): <input type="number" id="cache" min="0" max="1440" style="width:90px">
 <br><button id="save2">설정 저장</button> <span id="msg"></span></div>
 
-<h2>3. 허용 목록 (검사 건너뛰기)</h2>
+<h2>3. 반복 키워드</h2>
+<div class="card">로컬 1차 검사에 쓰는 키워드입니다. 페이지 본문·숨긴 [더보기] 텍스트·자막에서 찾습니다. <code>오직 한번</code>처럼 띄어쓰기가 있는 말은 공백을 무시하고 맞춰 봅니다(<code>오직한번</code>도 해당). 기본 목록에 부업, 1시간, 처음, 강의, 선착순, 매출, 수익, 월천, 자동수익, 순수익, 컴맹, 재고, 리스크, 수강, 수강생, 단기간, 시니어, 초보자, 오직 한번, 무재고 등이 포함됩니다.
+<ul id="kl"></ul>
+<input type="text" id="newk" placeholder="추가할 키워드" style="width:60%"> <button id="addk">추가</button> <button id="resetk">기본 목록으로 되돌리기</button>
+<div id="kmsg"></div></div>
+
+<h2>4. 허용 목록 (검사 건너뛰기)</h2>
 <div class="card">검증된 대형 쇼핑몰·결제사 등은 검사하지 않습니다. 도메인이 같거나 그 하위 도메인(예: <code>m.naver.com</code>)일 때만 건너뛰며, <code>naver.com.evil.xyz</code> 같은 위장 주소는 허용되지 않습니다. 목록에 없는 사이트만 검사합니다. (팝업의 "지금 검사"는 허용 목록 사이트에서도 실행됩니다.)
 <ul id="al"></ul>
 <input type="text" id="newd" placeholder="추가할 도메인 (예: example.co.kr)" style="width:60%"> <button id="add">추가</button> <button id="reset">기본 목록으로 되돌리기</button>
 <div id="amsg"></div></div>
 
-<h2>4. 신고·조회</h2>
+<h2>5. 신고·조회</h2>
 <div class="card"><a href="https://cyberbureau.police.go.kr/prevention/sub7.jsp?mid=020600" target="_blank" rel="noopener">경찰청 사기 의심 전화·계좌번호 조회</a> · <a href="https://ecrm.police.go.kr/" target="_blank" rel="noopener">사이버범죄 신고시스템(ECRM)</a><br><small>조회 결과가 없어도 안전을 보장하지 않습니다.</small></div>
 <script src="common.js"></script><script src="options.js"></script></html>

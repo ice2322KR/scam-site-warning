@@ -1,15 +1,61 @@
 (function () {
   if (window.top !== window) return;
   const PAY = ["결제","카드번호","카드 번호","입금","계좌이체","무통장","주문","결제하기","구매하기","checkout","payment","pay now","credit card","card number","cvc","cvv","유효기간","송금","가상계좌","선입금","예약금","보증금","수수료"];
-  const SCAM = ["리딩방","무료 리딩","종목 추천","종목추천","코인 리딩","주식 리딩","vip방","vip 방","원금 보장","원금보장","수익 보장","수익보장","수익률","일 수익","일당","월 천","월천","고수익","재택알바","재택 알바","재택근무","부업","리뷰 알바","리뷰알바","좋아요 알바","클릭 알바","미션 수행","미션수행","카카오톡 오픈채팅","오픈채팅","오픈 채팅","텔레그램","telegram","라인 문의","line id","카톡 상담","카톡상담","투자 권유","무료 체험 후 입금","당첨","긴급","오늘만","선착순","마감 임박","소액으로 시작","누구나 가능","하루 10분","단기간","시니어","초보자","무재고","guaranteed profit","double your","crypto signal","investment opportunity","passive income","미수령","환급금","대출 승인","저금리 대출","무직자 대출","검찰","금융감독원 사칭","본인 인증을 위해","계정이 정지","비밀번호 확인","보안 승급"];
   const FIELD_RE = /(card|cc-?num|cardnumber|cvc|cvv|카드|결제|입금|계좌)/i;
 
-  function localDetect(extra) {
+  function matchKeyword(hay, hayNoSpace, w) {
+    w = String(w || "").toLowerCase().trim();
+    if (!w) return false;
+    if (hay.indexOf(w) !== -1) return true;
+    const wn = w.replace(/\s+/g, "");
+    return wn.length > 0 && hayNoSpace.indexOf(wn) !== -1;
+  }
+  function findHits(all, words) {
+    const hay = String(all).toLowerCase();
+    const hayN = hay.replace(/\s+/g, "");
+    return (words || []).filter(function (w) { return matchKeyword(hay, hayN, w); });
+  }
+  function collectHiddenText() {
+    const parts = [], skip = /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|IFRAME|svg)$/i;
+    function take(el) {
+      if (!el || skip.test(el.tagName)) return;
+      const t = (el.textContent || "").replace(/\s+/g, " ").trim();
+      if (t.length >= 2) parts.push(t);
+    }
+    document.querySelectorAll("[hidden], [aria-hidden='true'], details:not([open])").forEach(function (el) {
+      if (el.closest("script,style,noscript,template")) return;
+      take(el);
+    });
+    // display:none / visibility:hidden 루트만 (부모가 이미 숨김이면 생략)
+    const all = document.body ? document.body.querySelectorAll("*") : [];
+    for (let i = 0; i < all.length && parts.length < 80; i++) {
+      const el = all[i];
+      if (skip.test(el.tagName) || el.closest("script,style,noscript,template")) continue;
+      const cs = getComputedStyle(el);
+      if (cs.display !== "none" && cs.visibility !== "hidden") continue;
+      const p = el.parentElement;
+      if (p) {
+        const ps = getComputedStyle(p);
+        if (p.hasAttribute("hidden") || ps.display === "none" || ps.visibility === "hidden") continue;
+      }
+      take(el);
+    }
+    // [더보기] 버튼과 연결된 숨김/옆 내용
+    document.querySelectorAll("a,button,span,div,summary,[role='button']").forEach(function (el) {
+      const lab = (el.innerText || el.textContent || "").replace(/\s+/g, "");
+      if (!/더보기|더알아보기|펼치기|showmore/i.test(lab)) return;
+      const id = el.getAttribute("aria-controls") || ((el.getAttribute("href") || "").charAt(0) === "#" ? (el.getAttribute("href") || "").slice(1) : "");
+      if (id) take(document.getElementById(id));
+      take(el.nextElementSibling);
+    });
+    return parts.join(" ").slice(0, 4000);
+  }
+  function localDetect(extra, keywords) {
     const text = (document.body ? document.body.innerText : "").toLowerCase().slice(0, 30000);
     const title = (document.title || "").toLowerCase();
     const all = text + " " + title + " " + String(extra || "").toLowerCase();
-    const pay = PAY.filter(function (w) { return all.includes(w); });
-    const scam = SCAM.filter(function (w) { return all.includes(w); });
+    const pay = findHits(all, PAY);
+    const scam = findHits(all, keywords || []);
     let cardField = false, pwField = false;
     document.querySelectorAll("input,select").forEach(function (el) {
       const s = [el.name, el.id, el.autocomplete, el.placeholder, el.getAttribute("aria-label")].join(" ");
@@ -153,14 +199,14 @@
     c.querySelectorAll("input,textarea,select,script,style,noscript,svg,iframe").forEach(function (e) { e.remove(); });
     return maskPII((c.textContent || "").replace(/\s+/g, " ").trim()).slice(0, 6000);
   }
-  function buildPayload(local, imgs, imageOnly, captions, needVideoCapture) {
+  function buildPayload(local, imgs, imageOnly, captions, needVideoCapture, hiddenText) {
     const u = new URL(location.href);
     return {
       url: maskPII(u.origin + u.pathname).slice(0, 300), domain: u.hostname,
       title: maskPII(document.title || "").slice(0, 200), text: extractText(),
       hasCardField: local.cardField, keywordHits: local.hits,
       imageUrls: imgs || [], imageOnly: !!imageOnly,
-      captions: captions || "", needVideoCapture: !!needVideoCapture
+      captions: captions || "", needVideoCapture: !!needVideoCapture, hiddenText: hiddenText || ""
     };
   }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -222,8 +268,10 @@
       const s = await SW.getSettings();
       if (!s.enabled && !manual) { report({ status: "off" }); return { status: "off" }; }
       if (!manual && SW.isAllowed(location.hostname, s.allowlist)) { report({ status: "allowed" }); return { status: "allowed" }; }
+      const hidden = collectHiddenText();
       const captions = await gatherCaptions();
-      const local = localDetect(captions);
+      const extra = (captions + " " + hidden).trim();
+      const local = localDetect(extra, s.keywords && s.keywords.length ? s.keywords : SW.DEFAULT_KEYWORDS);
       const imgs = (s.imageScan || manual) ? collectLargeImages() : [];
       const imgCand = s.imageScan && isImageCandidate(imgs);
       const hasVideo = !!document.querySelector("video");
@@ -234,7 +282,7 @@
       if (!s.apiKey) { report({ status: "nokey", local: local }); return { status: "nokey" }; }
       report({ status: "checking", local: local });
       const useImgs = s.imageScan ? imgs : [];
-      const resp = await chrome.runtime.sendMessage({ type: "analyze", payload: buildPayload(local, useImgs, !local.triggered && imgCand, captions, needVideoCapture) });
+      const resp = await chrome.runtime.sendMessage({ type: "analyze", payload: buildPayload(local, useImgs, !local.triggered && imgCand, captions, needVideoCapture, hidden) });
       if (!resp || !resp.ok) { report({ status: "error", error: (resp && resp.error) || "응답 없음", local: local }); return { status: "error" }; }
       const r = resp.result, warn = r.risk_percent >= s.threshold;
       if (warn) showBanner(r); else removeBanner();

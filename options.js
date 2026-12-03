@@ -1,5 +1,5 @@
 const $ = function (i) { return document.getElementById(i); };
-let list = [];
+let list = [], klist = [];
 function drawList() {
   const ul = $("al"); ul.innerHTML = "";
   list.forEach(function (d, i) {
@@ -10,12 +10,23 @@ function drawList() {
     li.append(sp, b); ul.appendChild(li);
   });
 }
+function drawKeys() {
+  const ul = $("kl"); ul.innerHTML = "";
+  klist.forEach(function (d, i) {
+    const li = document.createElement("li"); li.className = "d";
+    const sp = document.createElement("span"); sp.textContent = d;
+    const b = document.createElement("button"); b.textContent = "삭제";
+    b.onclick = function () { klist.splice(i, 1); chrome.storage.local.set({ keywords: klist }); drawKeys(); };
+    li.append(sp, b); ul.appendChild(li);
+  });
+}
 async function load() {
   if (location.search.includes("welcome")) $("welcome").style.display = "block";
   const s = await SW.getSettings();
   $("enabled").checked = s.enabled; $("imageScan").checked = s.imageScan !== false;
   $("threshold").value = s.threshold; $("model").value = s.model; $("cache").value = s.cacheMinutes;
   $("key").value = s.apiKey; list = s.allowlist.slice(); drawList();
+  klist = (s.keywords && s.keywords.length ? s.keywords : SW.DEFAULT_KEYWORDS).slice(); drawKeys();
 }
 $("save").onclick = async function () {
   await chrome.storage.local.set({ apiKey: $("key").value.trim() });
@@ -44,3 +55,12 @@ $("add").onclick = function () {
 };
 $("reset").onclick = function () { list = SW.DEFAULT_ALLOW.slice(); chrome.storage.local.set({ allowlist: list }); drawList(); };
 load();
+
+$("addk").onclick = function () {
+  const d = SW.normalizeKeyword($("newk").value);
+  if (!d) { $("kmsg").textContent = "키워드를 입력하세요."; return; }
+  const exists = klist.some(function (x) { return x === d || x.replace(/\s+/g, "") === d.replace(/\s+/g, ""); });
+  if (!exists) klist.push(d);
+  chrome.storage.local.set({ keywords: klist }); $("newk").value = ""; $("kmsg").textContent = d + " 추가됨"; drawKeys();
+};
+$("resetk").onclick = function () { klist = SW.DEFAULT_KEYWORDS.slice(); chrome.storage.local.set({ keywords: klist }); drawKeys(); $("kmsg").textContent = "기본 목록으로 되돌렸습니다."; };

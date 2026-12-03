@@ -95,7 +95,7 @@ async function collectImages(payload, sender, imageScan) {
   const tabId = sender && sender.tab && sender.tab.id;
   if (payload.needVideoCapture && tabId) {
     try {
-      const shots = await captureShots(tabId, 2, true); // 재생 중 화면만 1~2장, 영상 파일은 보내지 않음
+      const shots = await captureShots(tabId, 1, true); // 하드코딩 자막은 화면 캡처 1장만, 영상 파일은 보내지 않음
       shots.forEach(function (s) { out.push(s); });
     } catch (e) {}
     return out.slice(0, 6);
@@ -159,7 +159,8 @@ async function analyze(payload, sender) {
     "\n첨부 이미지 수: " + images.length + (payload.imageOnly ? "\n(본문 텍스트가 적고 이미지 중심 페이지)" : "") +
     (payload.needVideoCapture ? "\n(영상 화면 캡처 포함, 영상 파일은 첨부하지 않음)" : "") +
     "\n본문:\n" + payload.text +
-    (payload.captions ? "\n\n[영상 자막]\n" + payload.captions : "");
+    (payload.captions ? "\n\n[영상 자막]\n" + payload.captions : "") +
+    (payload.hiddenText ? "\n\n[더보기/숨김 텍스트]\n" + payload.hiddenText : "");
   const result = parseResult(await callGemini(s, body, images));
   await chrome.storage.session.set({ [key]: { ts: Date.now(), result: result, usedImages: images.length > 0 } });
   return { result: result, cached: false, usedImages: images.length > 0 };
