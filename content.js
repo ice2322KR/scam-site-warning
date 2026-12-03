@@ -1,0 +1,100 @@
+(function () {
+  if (window.top !== window) return;
+  // 결제 유도 신호
+  const PAY = ["결제","카드번호","카드 번호","입금","계좌이체","무통장","주문","결제하기","구매하기","checkout","payment","pay now","credit card","card number","cvc","cvv","유효기간","송금","가상계좌","선입금","예약금","보증금","수수료"];
+  // 흔한 사기 유형 신호
+  const SCAM = ["리딩방","무료 리딩","종목 추천","종목추천","코인 리딩","주식 리딩","vip방","vip 방","원금 보장","원금보장","수익 보장","수익보장","수익률","일 수익","일당","월 천","월천","고수익","재택알바","재택 알바","재택근무","부업","리뷰 알바","리뷰알바","좋아요 알바","클릭 알바","미션 수행","미션수행","카카오톡 오픈채팅","오픈채팅","오픈 채팅","텔레그램","telegram","라인 문의","line id","카톡 상담","카톡상담","투자 권유","무료 체험 후 입금","당첨","긴급","오늘만","선착순","마감 임박","소액으로 시작","누구나 가능","하루 10분","guaranteed profit","double your","crypto signal","investment opportunity","passive income","미수령","환급금","대출 승인","저금리 대출","무직자 대출","검찰","금융감독원 사칭","본인 인증을 위해","계정이 정지","비밀번호 확인","보안 승급"];
+  const FIELD_RE = /(card|cc-?num|cardnumber|cvc|cvv|카드|결제|입금|계좌)/i;
+
+  function localDetect() {
+    const text = (document.body ? document.body.innerText : "").toLowerCase().slice(0, 30000);
+    const title = (document.title || "").toLowerCase();
+    const all = text + " " + title;
+    const pay = PAY.filter(function (w) { return all.includes(w); });
+    const scam = SCAM.filter(function (w) { return all.includes(w); });
+    let cardField = false, pwField = false;
+    document.querySelectorAll("input,select").forEach(function (el) {
+      const s = [el.name, el.id, el.autocomplete, el.placeholder, el.getAttribute("aria-label")].join(" ");
+      if (/^cc-/.test(el.autocomplete || "") || FIELD_RE.test(s)) cardField = true;
+      if (el.type === "password") pwField = true;
+    });
+    const url = location.href.toLowerCase();
+    if (/(checkout|payment|order|cart|결제)/.test(url)) pay.push("url");
+    const hasLink = !!document.querySelector('a[href*="open.kakao.com"],a[href*="t.me/"],a[href*="line.me"],a[href*="telegram"]');
+    if (hasLink) scam.push("메신저 유도 링크");
+    const triggered = cardField || pay.length >= 2 || scam.length >= 2 || (scam.length >= 1 && (pay.length >= 1 || pwField));
+    return { triggered: triggered, hits: pay.concat(scam).slice(0, 10), cardField: cardField };
+  }
+
+  function maskPII(t) {
+    return t
+      .replace(/\b\d{6}[-\s]?[1-8]\d{6}\b/g, "[주민번호]")
+      .replace(/\b(?:\d[ -]?){13,19}\b/g, "[카드/계좌번호]")
+      .replace(/\b0\d{1,2}[-.\s]?\d{3,4}[-.\s]?\d{4}\b/g, "[전화번호]")
+      .replace(/\+?\d{2}[-\s]?1\d[-.\s]?\d{3,4}[-.\s]?\d{4}\b/g, "[전화번호]")
+      .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "[이메일]")
+      .replace(/\b\d{2,6}-\d{2,6}-\d{2,8}(?:-\d{1,4})?\b/g, "[계좌번호]");
+  }
+  function extractText() {
+    if (!document.body) return "";
+    const c = document.body.cloneNode(true);
+    c.querySelectorAll("input,textarea,select,script,style,noscript,svg,iframe").forEach(function (e) { e.remove(); });
+    return maskPII((c.textContent || "").replace(/\s+/g, " ").trim()).slice(0, 6000);
+  }
+  function buildPayload(local) {
+    const u = new URL(location.href);
+    return { url: maskPII(u.origin + u.pathname).slice(0, 300), domain: u.hostname, title: maskPII(document.title || "").slice(0, 200),
+      text: extractText(), hasCardField: local.cardField, keywordHits: local.hits };
+  }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function removeBanner() { const b = document.getElementById("__sw_banner"); if (b) b.remove(); }
+  function showBanner(r) {
+    removeBanner();
+    const host = document.createElement("div");
+    host.id = "__sw_banner";
+    host.style.cssText = "all:initial;position:fixed;top:0;left:0;right:0;z-index:2147483647;";
+    const root = host.attachShadow({ mode: "open" });
+    const reasons = (r.reasons || []).slice(0, 4).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("");
+    const a = 'style="color:#ffeb3b" target="_blank" rel="noopener noreferrer"';
+    root.innerHTML = '<div style="background:#b00020;color:#fff;font:14px/1.5 \'Malgun Gothic\',sans-serif;padding:10px 16px;box-shadow:0 2px 8px rgba(0,0,0,.4);border-bottom:3px solid #ffeb3b">' +
+      '<button id="x" style="float:right;background:#fff;color:#b00020;border:0;border-radius:4px;padding:4px 10px;cursor:pointer;font-weight:bold">닫기 ✕</button>' +
+      '<div style="font-size:16px;font-weight:bold">[경고] 사기 의심 사이트 · 유형: ' + esc(r.scam_type || "기타") + ' · 위험도 ' + Math.round(r.risk_percent) + '%</div>' +
+      '<div>' + esc(r.summary || "") + '</div>' + (reasons ? '<ul style="margin:4px 0 0 18px;padding:0">' + reasons + '</ul>' : "") +
+      '<div style="font-size:12px;margin-top:4px">AI 판단이라 오탐일 수 있습니다. 송금·개인정보 입력 전에 꼭 확인하세요. ' +
+      '<a ' + a + ' href="https://cyberbureau.police.go.kr/prevention/sub7.jsp?mid=020600">경찰청 사기 의심 전화·계좌 조회</a> · ' +
+      '<a ' + a + ' href="https://ecrm.police.go.kr/">사이버범죄 신고(ECRM)</a></div></div>';
+    root.getElementById("x").onclick = removeBanner;
+    document.documentElement.appendChild(host);
+  }
+  function report(state) {
+    state.url = location.href; state.ts = Date.now();
+    try { chrome.runtime.sendMessage({ type: "state", state: state }); } catch (e) {}
+  }
+  let running = false;
+  async function scan(manual) {
+    if (running) return { status: "busy" };
+    running = true;
+    try {
+      const s = await SW.getSettings();
+      if (!s.enabled && !manual) { report({ status: "off" }); return { status: "off" }; }
+      if (!manual && SW.isAllowed(location.hostname, s.allowlist)) { report({ status: "allowed" }); return { status: "allowed" }; }
+      const local = localDetect();
+      if (!local.triggered && !manual) { report({ status: "nopay" }); return { status: "nopay" }; }
+      if (!s.apiKey) { report({ status: "nokey", local: local }); return { status: "nokey" }; }
+      report({ status: "checking", local: local });
+      const resp = await chrome.runtime.sendMessage({ type: "analyze", payload: buildPayload(local) });
+      if (!resp || !resp.ok) { report({ status: "error", error: (resp && resp.error) || "응답 없음", local: local }); return { status: "error" }; }
+      const r = resp.result, warn = r.risk_percent >= s.threshold;
+      if (warn) showBanner(r); else removeBanner();
+      report({ status: "done", result: r, warn: warn, cached: !!resp.cached, local: local });
+      return { status: "done" };
+    } catch (e) {
+      report({ status: "error", error: String(e && e.message || e) });
+      return { status: "error" };
+    } finally { running = false; }
+  }
+  chrome.runtime.onMessage.addListener(function (m, _s, send) {
+    if (m && m.type === "scan") { scan(true).then(send); return true; }
+  });
+  setTimeout(function () { scan(false); }, 1500);
+})();

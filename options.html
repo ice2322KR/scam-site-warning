@@ -1,0 +1,45 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><title>사기 의심 사이트 경고 설정</title><style>
+body{max-width:760px;margin:20px auto;font:15px/1.7 'Malgun Gothic',sans-serif;padding:0 14px;color:#222}
+h1{font-size:22px}h2{font-size:17px;border-bottom:2px solid #b00020;padding-bottom:3px;margin-top:28px}
+.card{background:#f6f7f9;border-radius:8px;padding:12px 16px;margin:10px 0}.warn{background:#fff4e5}
+input[type=text],input[type=password],input[type=number]{padding:6px;width:100%;box-sizing:border-box;font-size:14px}
+button{padding:6px 12px;cursor:pointer;margin:4px 4px 4px 0}#msg,#tmsg{font-weight:bold}
+li.d{display:flex;justify-content:space-between;max-width:340px;margin:2px 0}ul#al{columns:2;list-style:none;padding:0}
+</style>
+<h1>🛡️ 사기 의심 사이트 경고</h1>
+<div class="card" id="welcome" style="display:none"><b>설치해 주셔서 감사합니다!</b> 사용 전에 아래 1번(Gemini API 키 발급)을 먼저 해 주세요.</div>
+<p>결제·투자·부업 등으로 유인하는 페이지를 감지하면 Gemini AI로 사기 가능성을 판단하고, 기준값 이상이면 화면 위에 <b>[경고]</b> 배너를 보여줍니다. <b>AI 판단이라 오탐(정상인데 경고)·미탐(사기인데 통과)이 있을 수 있으니 참고용</b>으로만 사용하세요.</p>
+
+<h2>1. Gemini API 키 발급 방법 (무료)</h2>
+<div class="card"><ol>
+<li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> (Google AI Studio) 에 접속합니다.</li>
+<li>구글 계정으로 로그인합니다. 안내가 나오면 이용약관에 동의합니다.</li>
+<li><b>Get API key</b>(API 키 가져오기) 메뉴에서 <b>Create API key</b>(API 키 만들기)를 누릅니다. 프로젝트를 고르라고 하면 기본 프로젝트를 선택하거나 새로 만듭니다.</li>
+<li>만들어진 키를 <b>복사</b>합니다. (AI Studio 화면 문구는 바뀔 수 있습니다. 비슷한 이름의 버튼을 찾으세요.)</li>
+<li>아래 입력칸에 붙여넣고 <b>저장</b> → <b>연결 테스트</b>를 누릅니다. "연결 성공"이 나오면 끝!</li>
+</ol>
+<input type="password" id="key" placeholder="여기에 API 키 붙여넣기 (이 브라우저에만 저장됩니다)" autocomplete="off">
+<button id="save">저장</button><button id="test">연결 테스트</button> <span id="tmsg"></span></div>
+<div class="card warn"><b>알아두세요</b><ul>
+<li>무료 등급은 분당·일일 호출 한도가 있습니다. 한도는 AI Studio 화면에서 확인하세요. 그래서 의심 신호가 있는 페이지만 AI에 보냅니다.</li>
+<li><b>무료 등급에서는 보낸 내용이 구글 서비스 개선에 사용될 수 있습니다.</b> 이 확장은 입력칸 값과 카드번호·전화번호·이메일·주민번호 패턴을 가려서 보내지만, 민감한 페이지에서는 일시 정지하세요.</li>
+<li>학교(워크스페이스) 계정은 관리자 정책으로 키 생성이 막힐 수 있습니다. <b>개인 구글 계정을 권장</b>합니다.</li>
+<li>키는 비밀번호처럼 다루세요. 타인에게 공유하지 마세요. 키는 이 브라우저(chrome.storage.local)에만 저장되고 확장 코드에는 들어 있지 않습니다.</li></ul></div>
+
+<h2>2. 설정</h2>
+<div class="card">
+<label><input type="checkbox" id="enabled"> 사용</label><br>
+경고 기준값(%): <input type="number" id="threshold" min="0" max="100" style="width:90px"> (기본 10 — 낮을수록 경고가 자주 뜹니다)<br>
+Gemini 모델명: <input type="text" id="model"> <small>기본 <code>gemini-3.5-flash-lite</code> (2026-12 기준 무료 등급 제공으로 확인). 바뀌면 AI Studio에서 무료 flash 계열 모델명을 확인해 넣으세요.</small><br>
+같은 주소 캐시(분): <input type="number" id="cache" min="0" max="1440" style="width:90px">
+<br><button id="save2">설정 저장</button> <span id="msg"></span></div>
+
+<h2>3. 허용 목록 (검사 건너뛰기)</h2>
+<div class="card">검증된 대형 쇼핑몰·결제사 등은 검사하지 않습니다. 도메인이 같거나 그 하위 도메인(예: <code>m.naver.com</code>)일 때만 건너뛰며, <code>naver.com.evil.xyz</code> 같은 위장 주소는 허용되지 않습니다. 목록에 없는 사이트만 검사합니다. (팝업의 "지금 검사"는 허용 목록 사이트에서도 실행됩니다.)
+<ul id="al"></ul>
+<input type="text" id="newd" placeholder="추가할 도메인 (예: example.co.kr)" style="width:60%"> <button id="add">추가</button> <button id="reset">기본 목록으로 되돌리기</button>
+<div id="amsg"></div></div>
+
+<h2>4. 신고·조회</h2>
+<div class="card"><a href="https://cyberbureau.police.go.kr/prevention/sub7.jsp?mid=020600" target="_blank" rel="noopener">경찰청 사기 의심 전화·계좌번호 조회</a> · <a href="https://ecrm.police.go.kr/" target="_blank" rel="noopener">사이버범죄 신고시스템(ECRM)</a><br><small>조회 결과가 없어도 안전을 보장하지 않습니다.</small></div>
+<script src="common.js"></script><script src="options.js"></script></html>
