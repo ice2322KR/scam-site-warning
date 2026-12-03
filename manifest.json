@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "사기 의심 사이트 경고",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "결제·투자·부업 등으로 유인하는 사기 의심 사이트를 Gemini AI로 검사해 [경고] 배너를 표시합니다. 이미지 속 글자도 읽습니다.",
   "permissions": ["storage", "tabs"],
   "host_permissions": [

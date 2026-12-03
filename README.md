@@ -1,4 +1,4 @@
-# 사기 의심 사이트 경고
+# 사기 의심 사이트 경고 (v1.1.1)
 
 > **크롬(엣지) 확장 프로그램입니다. Windows 설치 파일(.exe)이 아닙니다.**  
 > 크롬 또는 Microsoft Edge에 추가해 쓰는 확장 프로그램이며, 설치 프로그램을 실행하는 방식이 아닙니다. 아래 설치 순서대로 zip을 받아 브라우저에 로드하세요. Gemini API 키는 **반드시 개인 구글 계정(Gmail 등)으로 발급**해야 하며, **학교(교육청) 계정으로는 사용할 수 없습니다.**
@@ -8,7 +8,7 @@
 ## 설치
 이 zip은 **크롬(엣지) 확장 프로그램**이며, Windows 설치 파일(.exe)이 아닙니다.
 
-1. 이 저장소의 [Releases](https://github.com/ice2322KR/scam-site-warning/releases)에서 `scam-site-warning_v1.1.0.zip`을 받습니다.
+1. 이 저장소의 [Releases](https://github.com/ice2322KR/scam-site-warning/releases)에서 `scam-site-warning_v1.1.1.zip`을 받습니다.
 2. zip 파일을 압축 해제합니다.
 3. 크롬(또는 엣지) 주소창에 `chrome://extensions` (엣지는 `edge://extensions`) 입력
 4. 오른쪽 위 **개발자 모드** 켜기
@@ -56,8 +56,11 @@
 이 확장은 Gemini API 호출 외에, 페이지의 큰 이미지·자막 파일을 가져오거나 화면을 캡처하기 위해 `http://*/*`, `https://*/*` 사이트 접근 권한을 요청합니다. API 호출은 Google Gemini 서버로만 갑니다.
 
 ## 허용 목록 (검사 건너뛰기)
-검증된 대형 쇼핑몰·결제사 등은 검사하지 않습니다. 기본: naver.com, coupang.com, gmarket.co.kr, auction.co.kr, 11st.co.kr, ssg.com, lotteon.com, kurly.com, musinsa.com, oliveyoung.co.kr, interpark.com, tmon.co.kr, wemakeprice.com, aliexpress.com, amazon.com, kakao.com, toss.im, kakaopay.com, payco.com, inicis.com, tosspayments.com, nicepay.co.kr, kcp.co.kr, danawa.com, yes24.com, kyobobook.co.kr, aladin.co.kr, google.com, apple.com, microsoft.com
-- 호스트가 해당 도메인과 **정확히 같거나 그 하위 도메인**(`m.naver.com`)일 때만 허용합니다. `naver.com.evil.xyz` 같은 위장 주소는 허용되지 않아 검사됩니다.
+검증된 대형 쇼핑몰·결제사 등은 검사하지 않습니다. 기본: naver.com, coupang.com, gmarket.co.kr, auction.co.kr, 11st.co.kr, ssg.com, lotteon.com, kurly.com, musinsa.com, oliveyoung.co.kr, interpark.com, tmon.co.kr, wemakeprice.com, aliexpress.com, amazon.com, kakao.com, toss.im, kakaopay.com, payco.com, inicis.com, tosspayments.com, nicepay.co.kr, kcp.co.kr, danawa.com, yes24.com, kyobobook.co.kr, aladin.co.kr, google.com, apple.com, microsoft.com, **sm-teacher.vercel.app**, **ryankoon.vercel.app**, **sen.hs.kr**, **sen.go.kr**
+- 호스트가 해당 항목과 **정확히 같거나 그 하위 도메인**(`m.naver.com`, `school.sen.hs.kr`)일 때만 허용합니다. `naver.com.evil.xyz`, `sm-teacher.vercel.app.evil.test`, `sm-teacher-x.vercel.app` 같은 위장·유사 주소는 허용되지 않아 검사됩니다.
+- `vercel.app` 전체는 허용하지 않습니다. 적힌 **정확한 호스트만** 건너뜁니다.
+- 확장을 업데이트하면, 예전에 직접 넣거나 지운 항목은 그대로 두고 **새로 추가된 기본 항목만** 목록에 합칩니다.
+- 경고 배너의 **「이 사이트 신뢰(허용 목록에 추가)」** 로 지금 보고 있는 사이트를 바로 제외할 수 있습니다(해당 주소 캐시도 지워집니다).
 - 설정 페이지에서 추가/삭제/기본값 복원이 가능합니다. 팝업의 "지금 검사"는 허용 목록 사이트에서도 실행됩니다.
 - 주의: 허용 목록 사이트 안에서 올라오는 개인 게시글·판매자 사기(예: 중고거래)는 검사하지 않습니다.
 

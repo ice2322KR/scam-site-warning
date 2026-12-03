@@ -225,10 +225,17 @@
       '<div style="font-size:16px;font-weight:bold">[경고] 사기 의심 사이트 · 유형: ' + esc(r.scam_type || "기타") + ' · 위험도 ' + Math.round(r.risk_percent) + '%</div>' +
       imgNote +
       '<div>' + esc(r.summary || "") + '</div>' + (reasons ? '<ul style="margin:4px 0 0 18px;padding:0">' + reasons + '</ul>' : "") +
+      '<div style="margin-top:8px"><button id="trust" style="background:#fff;color:#111;border:0;border-radius:4px;padding:6px 12px;cursor:pointer;font-weight:bold">이 사이트 신뢰(허용 목록에 추가)</button></div>' +
       '<div style="font-size:12px;margin-top:4px">AI 판단이라 오탐일 수 있습니다. 송금·개인정보 입력 전에 꼭 확인하세요. ' +
       '<a ' + a + ' href="https://cyberbureau.police.go.kr/prevention/sub7.jsp?mid=020600">경찰청 사기 의심 전화·계좌 조회</a> · ' +
       '<a ' + a + ' href="https://ecrm.police.go.kr/">사이버범죄 신고(ECRM)</a></div></div>';
     root.getElementById("x").onclick = removeBanner;
+    root.getElementById("trust").onclick = function () {
+      chrome.runtime.sendMessage({ type: "trustSite", host: location.hostname }, function () {
+        removeBanner();
+        report({ status: "allowed" });
+      });
+    };
     document.documentElement.appendChild(host);
   }
   function report(state) {

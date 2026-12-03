@@ -46,7 +46,7 @@ Gemini 모델명: <input type="text" id="model"> <small>기본 <code>gemini-3.5-
 <div id="kmsg"></div></div>
 
 <h2>4. 허용 목록 (검사 건너뛰기)</h2>
-<div class="card">검증된 대형 쇼핑몰·결제사 등은 검사하지 않습니다. 도메인이 같거나 그 하위 도메인(예: <code>m.naver.com</code>)일 때만 건너뛰며, <code>naver.com.evil.xyz</code> 같은 위장 주소는 허용되지 않습니다. 목록에 없는 사이트만 검사합니다. (팝업의 "지금 검사"는 허용 목록 사이트에서도 실행됩니다.)
+<div class="card">검증된 대형 쇼핑몰·결제사와 학교 사이트(<code>sen.hs.kr</code>, <code>sen.go.kr</code> 하위 포함), <code>sm-teacher.vercel.app</code>, <code>ryankoon.vercel.app</code>은 검사하지 않습니다. 호스트가 같거나 그 하위 도메인일 때만 건너뛰며, <code>sm-teacher.vercel.app.evil.test</code>나 <code>sm-teacher-x.vercel.app</code> 같은 위장·유사 주소, 그리고 <code>vercel.app</code> 전체는 허용하지 않습니다. 목록에 없는 사이트만 검사합니다. 확장을 업데이트하면 새로 추가된 기본 항목만 합쳐지고, 직접 넣거나 지운 항목은 유지됩니다. 경고 배너에서 「이 사이트 신뢰」를 누르면 지금 사이트가 목록에 추가됩니다. (팝업의 "지금 검사"는 허용 목록 사이트에서도 실행됩니다.)
 <ul id="al"></ul>
 <input type="text" id="newd" placeholder="추가할 도메인 (예: example.co.kr)" style="width:60%"> <button id="add">추가</button> <button id="reset">기본 목록으로 되돌리기</button>
 <div id="amsg"></div></div>
