@@ -12,8 +12,10 @@ async function render() {
   switch (st.status) {
     case "done": h = '<div class="risk" style="color:' + (st.warn ? "#b00020" : "#2e7d32") + '">위험도 ' + Math.round(st.result.risk_percent) + '%</div>' +
       "유형: " + esc(st.result.scam_type) + "<br>" +
+      (st.result.image_text_found ? "<b>📷 이미지 속 문구에서 발견</b><br>" : "") +
       (st.warn ? "<b>[경고] 배너 표시됨</b><br>" : "기준값(" + s.threshold + "%) 미만 · 경고 없음<br>") + esc(st.result.summary) +
-      (st.result.reasons.length ? "<ul>" + st.result.reasons.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ul>" : "") + (st.cached ? "<small>(캐시 결과)</small>" : ""); break;
+      (st.result.reasons && st.result.reasons.length ? "<ul>" + st.result.reasons.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ul>" : "") +
+      (st.cached ? "<small>(캐시 결과)</small>" : ""); break;
     case "allowed": h = "✅ 허용 목록(신뢰 사이트)이라 검사를 건너뛰었습니다."; break;
     case "nopay": h = "결제·투자·부업 유인 등 의심 신호가 없어 AI 검사를 하지 않았습니다."; break;
     case "off": h = "사용이 꺼져 있습니다."; break;

@@ -1,15 +1,13 @@
 (function () {
   if (window.top !== window) return;
-  // 결제 유도 신호
   const PAY = ["결제","카드번호","카드 번호","입금","계좌이체","무통장","주문","결제하기","구매하기","checkout","payment","pay now","credit card","card number","cvc","cvv","유효기간","송금","가상계좌","선입금","예약금","보증금","수수료"];
-  // 흔한 사기 유형 신호
-  const SCAM = ["리딩방","무료 리딩","종목 추천","종목추천","코인 리딩","주식 리딩","vip방","vip 방","원금 보장","원금보장","수익 보장","수익보장","수익률","일 수익","일당","월 천","월천","고수익","재택알바","재택 알바","재택근무","부업","리뷰 알바","리뷰알바","좋아요 알바","클릭 알바","미션 수행","미션수행","카카오톡 오픈채팅","오픈채팅","오픈 채팅","텔레그램","telegram","라인 문의","line id","카톡 상담","카톡상담","투자 권유","무료 체험 후 입금","당첨","긴급","오늘만","선착순","마감 임박","소액으로 시작","누구나 가능","하루 10분","guaranteed profit","double your","crypto signal","investment opportunity","passive income","미수령","환급금","대출 승인","저금리 대출","무직자 대출","검찰","금융감독원 사칭","본인 인증을 위해","계정이 정지","비밀번호 확인","보안 승급"];
+  const SCAM = ["리딩방","무료 리딩","종목 추천","종목추천","코인 리딩","주식 리딩","vip방","vip 방","원금 보장","원금보장","수익 보장","수익보장","수익률","일 수익","일당","월 천","월천","고수익","재택알바","재택 알바","재택근무","부업","리뷰 알바","리뷰알바","좋아요 알바","클릭 알바","미션 수행","미션수행","카카오톡 오픈채팅","오픈채팅","오픈 채팅","텔레그램","telegram","라인 문의","line id","카톡 상담","카톡상담","투자 권유","무료 체험 후 입금","당첨","긴급","오늘만","선착순","마감 임박","소액으로 시작","누구나 가능","하루 10분","단기간","시니어","초보자","무재고","guaranteed profit","double your","crypto signal","investment opportunity","passive income","미수령","환급금","대출 승인","저금리 대출","무직자 대출","검찰","금융감독원 사칭","본인 인증을 위해","계정이 정지","비밀번호 확인","보안 승급"];
   const FIELD_RE = /(card|cc-?num|cardnumber|cvc|cvv|카드|결제|입금|계좌)/i;
 
-  function localDetect() {
+  function localDetect(extra) {
     const text = (document.body ? document.body.innerText : "").toLowerCase().slice(0, 30000);
     const title = (document.title || "").toLowerCase();
-    const all = text + " " + title;
+    const all = text + " " + title + " " + String(extra || "").toLowerCase();
     const pay = PAY.filter(function (w) { return all.includes(w); });
     const scam = SCAM.filter(function (w) { return all.includes(w); });
     let cardField = false, pwField = false;
@@ -24,6 +22,120 @@
     if (hasLink) scam.push("메신저 유도 링크");
     const triggered = cardField || pay.length >= 2 || scam.length >= 2 || (scam.length >= 1 && (pay.length >= 1 || pwField));
     return { triggered: triggered, hits: pay.concat(scam).slice(0, 10), cardField: cardField };
+  }
+
+  function collectLargeImages() {
+    const seen = {}, list = [];
+    function add(src, w, h, top) {
+      if (!src || src.indexOf("blob:") === 0 || src.indexOf("javascript:") === 0) return;
+      if (w < 200 || h < 100) return;
+      if (seen[src]) return;
+      seen[src] = 1;
+      list.push({ src: src, area: w * h, top: top, visible: top < innerHeight && top + h > 0 });
+    }
+    document.querySelectorAll("img").forEach(function (img) {
+      const r = img.getBoundingClientRect();
+      add(img.currentSrc || img.src || "", r.width, r.height, r.top);
+    });
+    document.querySelectorAll("div,section,a,header,main,figure").forEach(function (el) {
+      if (list.length > 30) return;
+      const r = el.getBoundingClientRect();
+      if (r.width < 200 || r.height < 100) return;
+      const bg = getComputedStyle(el).backgroundImage || "";
+      const m = bg.match(/url\(["']?(https?:[^"')]+)["']?\)/i);
+      if (m) add(m[1], r.width, r.height, r.top);
+    });
+    list.sort(function (a, b) { return (b.visible - a.visible) || (b.area - a.area); });
+    return list.slice(0, 5).map(function (x) { return x.src; });
+  }
+  function textLen() {
+    return ((document.body && document.body.innerText) || "").replace(/\s+/g, "").length;
+  }
+  function isImageCandidate(imgs) {
+    const n = textLen(), c = imgs.length;
+    return (c >= 1 && n < 800) || (c >= 2 && n < 1500);
+  }
+
+
+  const CAPTION_SEL = ".ytp-caption-segment,.ytp-caption-window-container,.caption-window,.ytp-captions-text,.vjs-text-track-cue,.vjs-text-track-display,.shaka-text-container,.jw-text-track-cue,[class*='caption-segment']";
+  let captionBuf = "", capTimer = null;
+
+  function appendCaption(s) {
+    s = String(s || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    if (!s || captionBuf.indexOf(s) !== -1) return;
+    captionBuf = (captionBuf + " " + s).trim().slice(0, 4000);
+  }
+  function harvestCaptionDom() {
+    document.querySelectorAll(CAPTION_SEL).forEach(function (el) { appendCaption(el.innerText || el.textContent || ""); });
+  }
+  function startCaptionObserver() {
+    harvestCaptionDom();
+    const mo = new MutationObserver(function () {
+      if (capTimer) clearTimeout(capTimer);
+      capTimer = setTimeout(harvestCaptionDom, 250);
+    });
+    mo.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  }
+  function parseSubtitles(raw) {
+    return String(raw || "").replace(/\r/g, "").split("\n").filter(function (line) {
+      line = line.trim();
+      if (!line) return false;
+      if (/^(WEBVTT|NOTE\b|STYLE\b|KIND\b|REGION\b)/.test(line)) return false;
+      if (/^\d+$/.test(line)) return false;
+      if (line.indexOf("-->") !== -1 || /^\d{2}:\d{2}/.test(line)) return false;
+      return true;
+    }).join(" ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  }
+  function cueTextFromVideos() {
+    const parts = [];
+    document.querySelectorAll("video").forEach(function (video) {
+      const tracks = video.textTracks;
+      if (!tracks) return;
+      for (let i = 0; i < tracks.length; i++) {
+        const tr = tracks[i];
+        if (tr.mode === "disabled") tr.mode = "hidden";
+        try {
+          const cues = tr.cues;
+          if (!cues) continue;
+          for (let j = 0; j < cues.length; j++) parts.push(String(cues[j].text || "").replace(/<[^>]+>/g, " "));
+        } catch (e) {}
+      }
+    });
+    return parts.join(" ");
+  }
+  function trackUrls() {
+    const urls = [], seen = {};
+    document.querySelectorAll("track[src]").forEach(function (el) {
+      try {
+        const u = new URL(el.src, location.href).href;
+        if (seen[u]) return;
+        seen[u] = 1;
+        urls.push(u);
+      } catch (e) {}
+    });
+    return urls;
+  }
+  async function fetchTrackText(url) {
+    try {
+      const r = await fetch(url, { credentials: "omit" });
+      if (r.ok) return await r.text();
+    } catch (e) {}
+    try {
+      const r = await chrome.runtime.sendMessage({ type: "fetchText", url: url });
+      if (r && r.text) return r.text;
+    } catch (e) {}
+    return "";
+  }
+  async function gatherCaptions() {
+    let t = cueTextFromVideos();
+    const urls = trackUrls();
+    for (let i = 0; i < urls.length; i++) {
+      const raw = await fetchTrackText(urls[i]);
+      if (raw) t += " " + parseSubtitles(raw);
+    }
+    harvestCaptionDom();
+    t += " " + captionBuf;
+    return maskPII(String(t).replace(/\s+/g, " ").trim()).slice(0, 4000);
   }
 
   function maskPII(t) {
@@ -41,10 +153,15 @@
     c.querySelectorAll("input,textarea,select,script,style,noscript,svg,iframe").forEach(function (e) { e.remove(); });
     return maskPII((c.textContent || "").replace(/\s+/g, " ").trim()).slice(0, 6000);
   }
-  function buildPayload(local) {
+  function buildPayload(local, imgs, imageOnly, captions, needVideoCapture) {
     const u = new URL(location.href);
-    return { url: maskPII(u.origin + u.pathname).slice(0, 300), domain: u.hostname, title: maskPII(document.title || "").slice(0, 200),
-      text: extractText(), hasCardField: local.cardField, keywordHits: local.hits };
+    return {
+      url: maskPII(u.origin + u.pathname).slice(0, 300), domain: u.hostname,
+      title: maskPII(document.title || "").slice(0, 200), text: extractText(),
+      hasCardField: local.cardField, keywordHits: local.hits,
+      imageUrls: imgs || [], imageOnly: !!imageOnly,
+      captions: captions || "", needVideoCapture: !!needVideoCapture
+    };
   }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function removeBanner() { const b = document.getElementById("__sw_banner"); if (b) b.remove(); }
@@ -56,9 +173,11 @@
     const root = host.attachShadow({ mode: "open" });
     const reasons = (r.reasons || []).slice(0, 4).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("");
     const a = 'style="color:#ffeb3b" target="_blank" rel="noopener noreferrer"';
+    const imgNote = r.image_text_found ? '<div style="margin-top:2px;font-weight:bold">📷 이미지 속 문구에서 발견</div>' : "";
     root.innerHTML = '<div style="background:#b00020;color:#fff;font:14px/1.5 \'Malgun Gothic\',sans-serif;padding:10px 16px;box-shadow:0 2px 8px rgba(0,0,0,.4);border-bottom:3px solid #ffeb3b">' +
       '<button id="x" style="float:right;background:#fff;color:#b00020;border:0;border-radius:4px;padding:4px 10px;cursor:pointer;font-weight:bold">닫기 ✕</button>' +
       '<div style="font-size:16px;font-weight:bold">[경고] 사기 의심 사이트 · 유형: ' + esc(r.scam_type || "기타") + ' · 위험도 ' + Math.round(r.risk_percent) + '%</div>' +
+      imgNote +
       '<div>' + esc(r.summary || "") + '</div>' + (reasons ? '<ul style="margin:4px 0 0 18px;padding:0">' + reasons + '</ul>' : "") +
       '<div style="font-size:12px;margin-top:4px">AI 판단이라 오탐일 수 있습니다. 송금·개인정보 입력 전에 꼭 확인하세요. ' +
       '<a ' + a + ' href="https://cyberbureau.police.go.kr/prevention/sub7.jsp?mid=020600">경찰청 사기 의심 전화·계좌 조회</a> · ' +
@@ -70,6 +189,31 @@
     state.url = location.href; state.ts = Date.now();
     try { chrome.runtime.sendMessage({ type: "state", state: state }); } catch (e) {}
   }
+
+  let savedFields = null, savedScroll = 0;
+  function prepCapture() {
+    savedFields = []; savedScroll = window.scrollY;
+    document.querySelectorAll("input,textarea,select").forEach(function (el) {
+      savedFields.push({ el: el, value: el.value });
+      try { el.value = ""; } catch (e) {}
+    });
+    return { ok: true };
+  }
+  function restoreCapture() {
+    if (savedFields) savedFields.forEach(function (x) { try { x.el.value = x.value; } catch (e) {} });
+    savedFields = null;
+    window.scrollTo(0, savedScroll);
+    return { ok: true };
+  }
+  function scrollPage() {
+    const before = window.scrollY;
+    const max = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+    const next = Math.min(max, before + innerHeight * 0.9);
+    if (next <= before + 20) return { moved: false };
+    window.scrollTo(0, next);
+    return { moved: true };
+  }
+
   let running = false;
   async function scan(manual) {
     if (running) return { status: "busy" };
@@ -78,23 +222,38 @@
       const s = await SW.getSettings();
       if (!s.enabled && !manual) { report({ status: "off" }); return { status: "off" }; }
       if (!manual && SW.isAllowed(location.hostname, s.allowlist)) { report({ status: "allowed" }); return { status: "allowed" }; }
-      const local = localDetect();
-      if (!local.triggered && !manual) { report({ status: "nopay" }); return { status: "nopay" }; }
+      const captions = await gatherCaptions();
+      const local = localDetect(captions);
+      const imgs = (s.imageScan || manual) ? collectLargeImages() : [];
+      const imgCand = s.imageScan && isImageCandidate(imgs);
+      const hasVideo = !!document.querySelector("video");
+      const capShort = captions.replace(/\s+/g, "").length < 40;
+      const needVideoCapture = !!(s.imageScan && hasVideo && capShort);
+      const videoCand = needVideoCapture && textLen() < 800;
+      if (!local.triggered && !imgCand && !videoCand && !manual) { report({ status: "nopay" }); return { status: "nopay" }; }
       if (!s.apiKey) { report({ status: "nokey", local: local }); return { status: "nokey" }; }
       report({ status: "checking", local: local });
-      const resp = await chrome.runtime.sendMessage({ type: "analyze", payload: buildPayload(local) });
+      const useImgs = s.imageScan ? imgs : [];
+      const resp = await chrome.runtime.sendMessage({ type: "analyze", payload: buildPayload(local, useImgs, !local.triggered && imgCand, captions, needVideoCapture) });
       if (!resp || !resp.ok) { report({ status: "error", error: (resp && resp.error) || "응답 없음", local: local }); return { status: "error" }; }
       const r = resp.result, warn = r.risk_percent >= s.threshold;
       if (warn) showBanner(r); else removeBanner();
-      report({ status: "done", result: r, warn: warn, cached: !!resp.cached, local: local });
+      report({ status: "done", result: r, warn: warn, cached: !!resp.cached, local: local, usedImages: !!resp.usedImages });
       return { status: "done" };
     } catch (e) {
       report({ status: "error", error: String(e && e.message || e) });
       return { status: "error" };
     } finally { running = false; }
   }
+
   chrome.runtime.onMessage.addListener(function (m, _s, send) {
-    if (m && m.type === "scan") { scan(true).then(send); return true; }
+    if (!m || !m.type) return;
+    if (m.type === "scan") { scan(true).then(send); return true; }
+    if (m.type === "prepCapture") { send(prepCapture()); }
+    if (m.type === "restoreCapture") { send(restoreCapture()); }
+    if (m.type === "scrollPage") { send(scrollPage()); }
   });
-  setTimeout(function () { scan(false); }, 1500);
+  startCaptionObserver();
+  const wait = document.querySelector("video") ? 3500 : 1500;
+  setTimeout(function () { scan(false); }, wait);
 })();

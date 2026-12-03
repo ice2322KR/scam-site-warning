@@ -13,7 +13,8 @@ function drawList() {
 async function load() {
   if (location.search.includes("welcome")) $("welcome").style.display = "block";
   const s = await SW.getSettings();
-  $("enabled").checked = s.enabled; $("threshold").value = s.threshold; $("model").value = s.model; $("cache").value = s.cacheMinutes;
+  $("enabled").checked = s.enabled; $("imageScan").checked = s.imageScan !== false;
+  $("threshold").value = s.threshold; $("model").value = s.model; $("cache").value = s.cacheMinutes;
   $("key").value = s.apiKey; list = s.allowlist.slice(); drawList();
 }
 $("save").onclick = async function () {
@@ -29,7 +30,10 @@ $("test").onclick = function () {
 };
 $("save2").onclick = async function () {
   const t = Math.max(0, Math.min(100, Number($("threshold").value) || 0));
-  await chrome.storage.local.set({ enabled: $("enabled").checked, threshold: t, model: $("model").value.trim() || SW.DEFAULTS.model, cacheMinutes: Math.max(0, Number($("cache").value) || 0) });
+  await chrome.storage.local.set({
+    enabled: $("enabled").checked, imageScan: $("imageScan").checked, threshold: t,
+    model: $("model").value.trim() || SW.DEFAULTS.model, cacheMinutes: Math.max(0, Number($("cache").value) || 0)
+  });
   $("msg").textContent = "저장했습니다.";
 };
 $("add").onclick = function () {

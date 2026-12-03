@@ -8,7 +8,7 @@ li.d{display:flex;justify-content:space-between;max-width:340px;margin:2px 0}ul#
 </style>
 <h1>🛡️ 사기 의심 사이트 경고</h1>
 <div class="card" id="welcome" style="display:none"><b>설치해 주셔서 감사합니다!</b> 사용 전에 아래 1번(Gemini API 키 발급)을 먼저 해 주세요.</div>
-<p>결제·투자·부업 등으로 유인하는 페이지를 감지하면 Gemini AI로 사기 가능성을 판단하고, 기준값 이상이면 화면 위에 <b>[경고]</b> 배너를 보여줍니다. <b>AI 판단이라 오탐(정상인데 경고)·미탐(사기인데 통과)이 있을 수 있으니 참고용</b>으로만 사용하세요.</p>
+<p>결제·투자·부업 등으로 유인하는 페이지를 감지하면 Gemini AI로 사기 가능성을 판단하고, 기준값 이상이면 화면 위에 <b>[경고]</b> 배너를 보여줍니다. 글자가 이미지로만 되어 있는 경우에도 이미지 속 문구를 읽어 검사합니다. <b>AI 판단이라 오탐(정상인데 경고)·미탐(사기인데 통과)이 있을 수 있으니 참고용</b>으로만 사용하세요.</p>
 
 <h2>1. Gemini API 키 발급 방법 (무료)</h2>
 <div class="card"><ol>
@@ -21,14 +21,17 @@ li.d{display:flex;justify-content:space-between;max-width:340px;margin:2px 0}ul#
 <input type="password" id="key" placeholder="여기에 API 키 붙여넣기 (이 브라우저에만 저장됩니다)" autocomplete="off">
 <button id="save">저장</button><button id="test">연결 테스트</button> <span id="tmsg"></span></div>
 <div class="card warn"><b>알아두세요</b><ul>
-<li>무료 등급은 분당·일일 호출 한도가 있습니다. 한도는 AI Studio 화면에서 확인하세요. 그래서 의심 신호가 있는 페이지만 AI에 보냅니다.</li>
+<li>무료 등급은 분당·일일 호출 한도가 있습니다. 한도는 AI Studio 화면에서 확인하세요. 그래서 의심 신호가 있는 페이지, 또는 큰 이미지가 많고 글자가 적은 페이지만 AI에 보냅니다.</li>
 <li><b>무료 등급에서는 보낸 내용이 구글 서비스 개선에 사용될 수 있습니다.</b> 이 확장은 입력칸 값과 카드번호·전화번호·이메일·주민번호 패턴을 가려서 보내지만, 민감한 페이지에서는 일시 정지하세요.</li>
+<li><b>이미지 검사</b>가 켜져 있으면 페이지의 큰 이미지를 AI에 보냅니다. 이미지를 가져오지 못하면 보이는 화면을 캡처할 수 있습니다. 캡처 전에 입력칸 값은 가리려고 하지만, 화면에 보이는 내용이 찍힐 수 있으니 민감한 정보가 있으면 이미지 검사를 끄거나 확장을 잠시 끄세요.</li>
+<li>이 확장은 이미지 가져오기와 화면 캡처를 위해 웹사이트 접근 권한(<code>http://*/*</code>, <code>https://*/*</code>)을 요청합니다. API 호출은 Google Gemini 서버로만 갑니다.</li>
 <li>학교(워크스페이스) 계정은 관리자 정책으로 키 생성이 막힐 수 있습니다. <b>개인 구글 계정을 권장</b>합니다.</li>
 <li>키는 비밀번호처럼 다루세요. 타인에게 공유하지 마세요. 키는 이 브라우저(chrome.storage.local)에만 저장되고 확장 코드에는 들어 있지 않습니다.</li></ul></div>
 
 <h2>2. 설정</h2>
 <div class="card">
 <label><input type="checkbox" id="enabled"> 사용</label><br>
+<label><input type="checkbox" id="imageScan"> 이미지 검사 (이미지 속 글자도 읽어 판단, 기본 켜짐)</label><br>
 경고 기준값(%): <input type="number" id="threshold" min="0" max="100" style="width:90px"> (기본 10 — 낮을수록 경고가 자주 뜹니다)<br>
 Gemini 모델명: <input type="text" id="model"> <small>기본 <code>gemini-3.5-flash-lite</code> (2026-12 기준 무료 등급 제공으로 확인). 바뀌면 AI Studio에서 무료 flash 계열 모델명을 확인해 넣으세요.</small><br>
 같은 주소 캐시(분): <input type="number" id="cache" min="0" max="1440" style="width:90px">
