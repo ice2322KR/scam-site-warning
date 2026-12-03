@@ -2,18 +2,20 @@
 body{max-width:760px;margin:20px auto;font:15px/1.7 'Malgun Gothic',sans-serif;padding:0 14px;color:#222}
 h1{font-size:22px}h2{font-size:17px;border-bottom:2px solid #b00020;padding-bottom:3px;margin-top:28px}
 .card{background:#f6f7f9;border-radius:8px;padding:12px 16px;margin:10px 0}.warn{background:#fff4e5}
+.alert{background:#fdecea;border:2px solid #b00020;border-radius:8px;padding:12px 16px;margin:10px 0;color:#6b0010}
 input[type=text],input[type=password],input[type=number]{padding:6px;width:100%;box-sizing:border-box;font-size:14px}
 button{padding:6px 12px;cursor:pointer;margin:4px 4px 4px 0}#msg,#tmsg{font-weight:bold}
 li.d{display:flex;justify-content:space-between;max-width:340px;margin:2px 0}ul#al{columns:2;list-style:none;padding:0}
 </style>
 <h1>🛡️ 사기 의심 사이트 경고</h1>
-<div class="card" id="welcome" style="display:none"><b>설치해 주셔서 감사합니다!</b> 사용 전에 아래 1번(Gemini API 키 발급)을 먼저 해 주세요.</div>
+<div class="card" id="welcome" style="display:none"><b>설치해 주셔서 감사합니다!</b> 사용 전에 아래 1번(Gemini API 키 발급)을 먼저 해 주세요. API 키는 <b>반드시 개인 구글 계정(Gmail 등)</b>으로 발급하세요. <b>학교(교육청) 계정으로는 사용할 수 없습니다.</b></div>
+<div class="alert"><b>주의 — API 키 계정</b><br>Gemini API 키는 <b>반드시 개인 구글 계정(Gmail 등)으로 발급</b>해야 합니다. <b>학교(교육청) 계정으로는 사용할 수 없습니다.</b></div>
 <p>결제·투자·부업 등으로 유인하는 페이지를 감지하면 Gemini AI로 사기 가능성을 판단하고, 기준값 이상이면 화면 위에 <b>[경고]</b> 배너를 보여줍니다. 글자가 이미지로만 되어 있는 경우에도 이미지 속 문구를 읽어 검사합니다. <b>AI 판단이라 오탐(정상인데 경고)·미탐(사기인데 통과)이 있을 수 있으니 참고용</b>으로만 사용하세요.</p>
 
 <h2>1. Gemini API 키 발급 방법 (무료)</h2>
 <div class="card"><ol>
 <li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> (Google AI Studio) 에 접속합니다.</li>
-<li>구글 계정으로 로그인합니다. 안내가 나오면 이용약관에 동의합니다.</li>
+<li><b>개인 구글 계정(Gmail 등)</b>으로 로그인합니다. 학교(교육청) 계정으로는 사용할 수 없습니다. 안내가 나오면 이용약관에 동의합니다.</li>
 <li><b>Get API key</b>(API 키 가져오기) 메뉴에서 <b>Create API key</b>(API 키 만들기)를 누릅니다. 프로젝트를 고르라고 하면 기본 프로젝트를 선택하거나 새로 만듭니다.</li>
 <li>만들어진 키를 <b>복사</b>합니다. (AI Studio 화면 문구는 바뀔 수 있습니다. 비슷한 이름의 버튼을 찾으세요.)</li>
 <li>아래 입력칸에 붙여넣고 <b>저장</b> → <b>연결 테스트</b>를 누릅니다. "연결 성공"이 나오면 끝!</li>
@@ -25,7 +27,7 @@ li.d{display:flex;justify-content:space-between;max-width:340px;margin:2px 0}ul#
 <li><b>무료 등급에서는 보낸 내용이 구글 서비스 개선에 사용될 수 있습니다.</b> 이 확장은 입력칸 값과 카드번호·전화번호·이메일·주민번호 패턴을 가려서 보내지만, 민감한 페이지에서는 일시 정지하세요.</li>
 <li><b>이미지 검사</b>가 켜져 있으면 페이지의 큰 이미지를 AI에 보냅니다. 이미지를 가져오지 못하면 보이는 화면을 캡처할 수 있습니다. 캡처 전에 입력칸 값은 가리려고 하지만, 화면에 보이는 내용이 찍힐 수 있으니 민감한 정보가 있으면 이미지 검사를 끄거나 확장을 잠시 끄세요.</li>
 <li>이 확장은 이미지 가져오기와 화면 캡처를 위해 웹사이트 접근 권한(<code>http://*/*</code>, <code>https://*/*</code>)을 요청합니다. API 호출은 Google Gemini 서버로만 갑니다.</li>
-<li>학교(워크스페이스) 계정은 관리자 정책으로 키 생성이 막힐 수 있습니다. <b>개인 구글 계정을 권장</b>합니다.</li>
+<li><b>반드시 개인 구글 계정(Gmail 등)으로 키를 발급하세요. 학교(교육청) 계정으로는 사용할 수 없습니다.</b></li>
 <li>키는 비밀번호처럼 다루세요. 타인에게 공유하지 마세요. 키는 이 브라우저(chrome.storage.local)에만 저장되고 확장 코드에는 들어 있지 않습니다.</li></ul></div>
 
 <h2>2. 설정</h2>
